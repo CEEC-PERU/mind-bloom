@@ -18,6 +18,7 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
   const [query,setQuery]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);
   const [clientName,setClientName]=useState(''),[editingClient,setEditingClient]=useState<number|null>(null);
   const [campaigns,setCampaigns]=useState<AdminCampaign[]>([]),[campaignName,setCampaignName]=useState(''),[campaignError,setCampaignError]=useState(false);
+  const [editingCampaign,setEditingCampaign]=useState<number|null>(null);
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[targetClient,setTargetClient]=useState<number|null>(null),[targetRole,setTargetRole]=useState<number|null>(null),[editingUser,setEditingUser]=useState<AdminUser|null>(null);
   const generation=useRef(createLatestRequestGate());
   const busyRef=useRef(false);
@@ -44,7 +45,7 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
   },[service,authenticatedUserId,scope,filterRole,version]);
 
   useEffect(()=>{
-    const controller=new AbortController();setCampaigns([]);setCampaignName('');setCampaignError(false);
+    const controller=new AbortController();setCampaigns([]);setCampaignName('');setEditingCampaign(null);setCampaignError(false);
     if(scope!==null)return ()=>controller.abort();
     (async()=>{const identity=await service.getIdentity(controller.signal);if(!isGlobalIdentity(identity,authenticatedUserId))throw Error('Unauthorized');const list=readCampaigns(await service.listCampaigns(controller.signal));if(!controller.signal.aborted)setCampaigns(list);})()
       .catch(()=>{if(!controller.signal.aborted){setCampaigns([]);setCampaignError(true);}});
@@ -93,12 +94,12 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
       {roles.map(role=><Text key={role.id}>{role.name}: {users.filter(user=>user.role_id===role.id).length}</Text>)}
       <Text>Bloqueados: {users.filter(user=>user.is_blocked===true).length}</Text>
       {scope===null && <View>
-        <Text>Campañas globales — consulta y creación</Text>
+        <Text>Campañas globales — consulta, creación y edición</Text>
         {campaignError && <Text>No se pudieron cargar las campañas.</Text>}
-        {campaigns.map(campaign=><Text key={campaign.campaign_id}>{campaign.name}</Text>)}
+        {campaigns.map(campaign=><Button key={campaign.campaign_id} title={`Editar ${campaign.name}`} disabled={busy} onPress={()=>{setEditingCampaign(campaign.campaign_id);setCampaignName(campaign.name);}}/>)}
         <TextInput accessibilityLabel="Nombre de campaña" value={campaignName} onChangeText={setCampaignName} placeholder="Nombre de campaña"/>
-        <Button title="Crear campaña global" disabled={busy||!campaignName.trim()||campaignError} onPress={()=>{const name=campaignName.trim();if(scope!==null||!name)return;setCampaignName('');void perform(()=>service.createCampaign(name));}}/>
-        <Text>Edición y eliminación de campañas: pendientes de validación.</Text>
+        <Button title={editingCampaign===null?'Crear campaña global':'Guardar campaña'} disabled={busy||!campaignName.trim()||campaignError||(editingCampaign!==null&&!campaigns.some(c=>c.campaign_id===editingCampaign))} onPress={()=>{const name=campaignName.trim(),id=editingCampaign;if(scope!==null||!name||(id!==null&&!campaigns.some(c=>c.campaign_id===id)))return;setCampaignName('');setEditingCampaign(null);void perform(()=>id===null?service.createCampaign(name):service.updateCampaign(id,name));}}/>
+        <Text>Eliminación y asignaciones de campañas: pendientes de validación.</Text>
       </View>}
       <CustomSearcher onSearch={onSearch}/>
       <Text>Clientes</Text>

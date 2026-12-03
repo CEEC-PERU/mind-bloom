@@ -5,6 +5,7 @@ const {createSuperAdminService}=m.exports;
 test('campaign creation is sent through the authenticated transport',async()=>{
  let call;const api=createSuperAdminService(async request=>{call=request;return {status:201,data:{campaign_id:3}};},()=> 'synthetic-token');
  await api.createCampaign('Synthetic');assert.equal(call.path,'/api/superadmin/campaigns');assert.equal(call.method,'POST');assert.equal(call.body.name,'Synthetic');assert.equal(call.headers.Authorization,'synthetic-token');
+ await api.updateCampaign(3,'Updated');assert.equal(call.path,'/api/superadmin/campaigns/3');assert.equal(call.method,'PUT');assert.equal(call.body.name,'Updated');await assert.rejects(api.updateCampaign(0,'Invalid'));
 });
 test('injected transport receives authenticated tenant-scoped request and cancellation',async()=>{
   const calls=[],signal={aborted:false};const api=createSuperAdminService(async request=>{calls.push(request);return {status:200,data:[]};},()=> 'synthetic-token');

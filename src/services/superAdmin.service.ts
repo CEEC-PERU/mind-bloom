@@ -54,6 +54,7 @@ export function createSuperAdminService(transport: AdminTransport, getToken: () 
     setRole: async (id: number, roleId: number) => request('PUT', `${users}/${validId(id)}/role`, { role_id: validId(roleId) }),
     listCampaigns: (signal?: AbortSignal) => request('GET', campaigns, undefined, signal),
     createCampaign: (name: string) => request('POST', campaigns, { name }),
+    updateCampaign: async (id: number, name: string) => request('PUT', `${campaigns}/${validId(id)}`, { name }),
     getCampaign: async (id: number, signal?: AbortSignal) => request('GET', `${campaigns}/${validId(id)}`, undefined, signal),
     listCourses: (signal?: AbortSignal) => request('GET', courses, undefined, signal),
     getCourse: async (id: number, signal?: AbortSignal) => request('GET', `${courses}/${validId(id)}`, undefined, signal),
