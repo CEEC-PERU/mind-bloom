@@ -8,7 +8,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CommonActions, useFocusEffect } from '@react-navigation/native';
 import { Card} from '@rneui/themed';
 import { useRequirement} from './hooks/useRequirement';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import Icon from '@expo/vector-icons/FontAwesome';
 
 type RequerimientoListRouteProp = RouteProp<RootStackParamListAdmin, 'RequerimientoList'>;
 

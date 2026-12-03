@@ -10,7 +10,7 @@ import { rules } from '../../../../utils/Rules'
 import { PostNewUser } from '../../../../services/user.service'
 import { useAuth } from '../../../../context/AuthContext';
 export default function CreateUser() {
-    const { profileInfo, userInfo } = useAuth();
+    const { profileInfo, userInfo, userToken } = useAuth();
     const info = userInfo as { client_id: number };
     const { control, handleSubmit, setValue } = useForm<{ password: string, repeat_password: string, email: string }>();
     const [selectedRole, setSelectedRole] = useState(1);
@@ -30,7 +30,8 @@ export default function CreateUser() {
                     role_id: selectedRole,
                     client_id : info.client_id
                 }
-                const response = await PostNewUser(user);
+                if (!userToken) throw new Error('Authentication required');
+                const response = await PostNewUser(user, userToken);
                 if (response) {
                     Alert.alert("ÉXITO", "Usuario creado con éxito");
                     setValue("email", "");

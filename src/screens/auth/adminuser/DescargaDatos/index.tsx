@@ -1,7 +1,7 @@
 import { API_RANKING_EXCEL_COURSE , API_RANKING_EXCEL_CAMPAIGN , API_RANKING_EXCEL_DATA_GENERAL} from "../../../../utils/Endpoints";
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity , Platform } from 'react-native';
-import Icon from 'react-native-vector-icons/FontAwesome'; // Asegúrate de importar la biblioteca de íconos correcta
+import Icon from '@expo/vector-icons/FontAwesome';
 import * as FileSystem from 'expo-file-system';
 import {getRankingExcelCourse} from '../../../../services/ranking.service';
 import { useAuth } from '../../../../context/AuthContext';

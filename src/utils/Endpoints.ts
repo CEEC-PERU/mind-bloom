@@ -1,5 +1,6 @@
 //const base_url = `https://ceec-web-api.onrender.com`;
 const base_url = `https://ceec-web-api.onrender.com`;
+export const API_BASE_URL = base_url;
 //const base_url = `http://192.168.18.3:4100`;
 
 export const API_NOTIFICATIONS = `${base_url}/api/notifications`;

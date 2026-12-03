@@ -13,11 +13,13 @@ import { RadioButton ,  } from 'react-native-paper'
 import { UserRequest } from '../../../../interfaces/UserInterfaces'
 import { rules } from '../../../../utils/Rules'
 import { PostNewUser } from '../../../../services/user.service'
+import { useAuth } from '../../../../context/AuthContext';
 type Props = {
     readonly navigation: NativeStackNavigationProp<RootStackParamListAdmin, 'CreateUserAdmin'>;
   };
   
 export default function CreateUserAdmin({ navigation }: Props) {
+    const { userToken } = useAuth();
     const { control, handleSubmit, setValue } = useForm<{ password: string, repeat_password: string, email: string }>();
     const [selectedRole, setSelectedRole] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
@@ -42,8 +44,8 @@ export default function CreateUserAdmin({ navigation }: Props) {
                     role_id: 3, 
                     client_id : selectedClientN
                 }
-                console.log("user",user)
-                const response = await PostNewUser(user);
+                if (!userToken) throw new Error('Authentication required');
+                const response = await PostNewUser(user, userToken);
                 if (response) {
                     Alert.alert("ÉXITO", "Usuario creado con éxito");
                     setValue("email", "");

@@ -1,0 +1,41 @@
+# Keep the existing Android project; do not generate native code through prebuild.
+.git
+.git_backup
+node_modules/
+/ios/
+
+# Local environments, credentials, and signing material.
+.env
+.env.*
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pfx
+*.key
+*.pem
+*.mobileprovision
+*firebase-adminsdk*.json
+google-services.json
+
+# Build output, caches, logs, and local-only material.
+.expo/
+.gradle/
+.cxx/
+build/
+dist/
+web-build/
+coverage/
+*.orig.*
+*.tsbuildinfo
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+/docs/
+/tests/
+/ceec-web-api/
+
+# Only this newly generated, development-only key is included in EAS uploads.
+!android/app/mindbloom-diagnostic.keystore

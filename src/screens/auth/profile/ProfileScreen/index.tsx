@@ -34,7 +34,7 @@ type Props = {
 };
 
 const ProfileScreen: React.FC<Props> = ({ navigation }) => {
-  const { userInfo } = useAuth();
+  const { userInfo, userToken } = useAuth();
   const user = userInfo as { id: number; email: string };
   const { documentTypes, error, loading, profile } = useProfile(user.id);
 
@@ -196,10 +196,11 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         profile_picture: imageUrl,
       };
 
-      const savedProfile = await PostProfile(user.id, dataForm);
+      if (!userToken) throw new Error('Authentication required');
+      const savedProfile = await PostProfile(user.id, dataForm, userToken);
       if (savedProfile) {
         // Obtener el perfil actualizado
-        const updatedProfile = await GetProfile(user.id);
+        const updatedProfile = await GetProfile(user.id, false, userToken);
         console.log('Perfil actualizado:', updatedProfile);
         setProfileData(updatedProfile);
         Alert.alert('Éxito', 'Perfil actualizado correctamente', [

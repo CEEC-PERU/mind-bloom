@@ -5,7 +5,7 @@ import { Icon } from 'react-native-paper';
 import { styles } from './styles';
 import { useAuth } from '../../context/AuthContext';
 import Account from '../../../assets/images/account.svg';
-import MailIcon from 'react-native-vector-icons/FontAwesome';
+import MailIcon from '@expo/vector-icons/FontAwesome';
 
 export default function CustomDrawer(props: any) {
     const { onLogout} = useAuth();

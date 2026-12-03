@@ -70,7 +70,7 @@ export const AuthProvider = ({ children }: any) => {
             client_id: decodedToken.client_id,
           })
         );
-        const profile = await GetProfile(decodedToken.id);
+        const profile = await GetProfile(decodedToken.id, false, response.token);
         if (profile) {
           setProfileInfo(profile);
           await SecureStore.setItemAsync(

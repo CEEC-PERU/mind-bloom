@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../../../../context/AuthContext';
 import {
   GetDocumentTypes,
   GetProfile,
@@ -11,6 +12,7 @@ import {
 } from '../../../../../interfaces/UserInterfaces';
 
 export const useProfile = (user_id: number) => {
+  const { userToken } = useAuth();
   const [documentTypes, setDocumentTypes] = useState<DocumentType[] | null>(
     null
   );
@@ -21,10 +23,11 @@ export const useProfile = (user_id: number) => {
   useEffect(() => {
     (async () => {
       try {
-        const types = await GetDocumentTypes();
+        if (!userToken) throw new Error('Authentication required');
+        const types = await GetDocumentTypes(userToken);
         setDocumentTypes(types);
         setLoading(false);
-        const profile = (await GetProfile(user_id, true)) as UserInfo;
+        const profile = (await GetProfile(user_id, true, userToken)) as UserInfo;
 
         setProfile(profile);
       } catch (error) {
@@ -33,7 +36,7 @@ export const useProfile = (user_id: number) => {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [user_id, userToken]);
 
   return { documentTypes, loading, error, profile };
 };

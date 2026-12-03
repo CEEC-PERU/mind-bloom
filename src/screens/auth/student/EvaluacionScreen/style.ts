@@ -50,6 +50,5 @@ export const styles = StyleSheet.create({
   },
   loadingIndicator: {
     marginTop: 20, // Add any other styling as needed
-    Color: '#7849FF',
   },
 });

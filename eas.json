@@ -7,6 +7,31 @@
       "developmentClient": true,
       "distribution": "internal"
     },
+    "development-diagnostic": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "MINDBLOOM_DIAGNOSTIC": "1",
+        "EXPO_UNSTABLE_CORE_AUTOLINKING": "1"
+      },
+      "android": {
+        "withoutCredentials": true,
+        "gradleCommand": ":app:assembleDebug"
+      }
+    },
+    "preview-diagnostic": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "env": {
+        "MINDBLOOM_DIAGNOSTIC": "1",
+        "MINDBLOOM_PREVIEW_DIAGNOSTIC": "1",
+        "EXPO_UNSTABLE_CORE_AUTOLINKING": "1"
+      },
+      "android": {
+        "withoutCredentials": true,
+        "gradleCommand": ":app:assembleRelease"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "android": {

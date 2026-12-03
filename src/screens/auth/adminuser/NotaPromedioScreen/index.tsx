@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import Icon from '@expo/vector-icons/FontAwesome';
 import { ListItem, Icon as UIIcon } from '@rneui/themed'; // Importa el ListItem y el Icon de la biblioteca @rneui/themed
 import { windowHeight } from '../../../../utils/Dimentions';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';

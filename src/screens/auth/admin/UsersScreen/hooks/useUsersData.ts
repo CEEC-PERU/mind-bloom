@@ -7,13 +7,14 @@ export const useUsersData = () => {
     const [users, setUsers] = useState<UserWithRole[]>([]);
     const [searchedText, setSearchedText] = useState("");
     const [filteredData, setFilteredData] = useState(users);
-    const { userInfo } = useAuth();
+    const { userInfo, userToken } = useAuth();
     const usInfo = userInfo as { id: number , client_id : number };
     const [isLoading, setIsLoading] = useState(false);
     const fetchData = async () => {
         try {
             setIsLoading(true);
-            const users = await GetAllUsers();
+            if (!userToken) throw new Error('Authentication required');
+            const users = await GetAllUsers(userToken);
             const usersWithoutMe = users.filter((user) => user.user_id !== usInfo.id && user.client_id === usInfo.client_id);
             setUsers(usersWithoutMe);
         } catch (error) {
@@ -25,7 +26,7 @@ export const useUsersData = () => {
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [userToken]);
 
     useEffect(() => {
         const filtered = users.filter(student => {

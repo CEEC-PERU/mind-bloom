@@ -139,6 +139,26 @@ android {
             crunchPngs (findProperty('android.enablePngCrunchInReleaseBuilds')?.toBoolean() ?: true)
         }
     }
+    if (System.getenv("MINDBLOOM_DIAGNOSTIC") == "1") {
+        signingConfigs {
+            diagnostic {
+                storeFile file('mindbloom-diagnostic.keystore')
+                storePassword 'android'
+                keyAlias 'mindbloom-diagnostic'
+                keyPassword 'android'
+            }
+        }
+        buildTypes.debug {
+            applicationIdSuffix '.diagnostic'
+            signingConfig signingConfigs.diagnostic
+        }
+        if (System.getenv("MINDBLOOM_PREVIEW_DIAGNOSTIC") == "1") {
+            buildTypes.release {
+                applicationIdSuffix '.previewdiagnostic'
+                signingConfig signingConfigs.diagnostic
+            }
+        }
+    }
     packagingOptions {
         jniLibs {
             useLegacyPackaging (findProperty('expo.useLegacyPackaging')?.toBoolean() ?: false)
