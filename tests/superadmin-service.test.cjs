@@ -2,6 +2,11 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const source=fs.readFileSync(path.join(__dirname,'../src/services/superAdmin.service.ts'),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}});const m={exports:{}};vm.runInNewContext(compiled.outputText,{module:m,exports:m.exports,encodeURIComponent});
 const {createSuperAdminService}=m.exports;
+test('administrative profile operations use authenticated scoped endpoints',async()=>{
+ let call;const api=createSuperAdminService(async request=>{call=request;return {status:200,data:{}};},()=> 'synthetic-token');
+ await api.getUserProfile(8);assert.equal(call.path,'/api/superadmin/users/8/profile');assert.equal(call.method,'GET');
+ await api.updateUserProfile(8,'Synthetic','User');assert.equal(call.method,'PUT');assert.equal(call.body.first_name,'Synthetic');assert.equal(call.body.last_name,'User');assert.equal(call.headers.Authorization,'synthetic-token');
+});
 test('campaign creation is sent through the authenticated transport',async()=>{
  let call;const api=createSuperAdminService(async request=>{call=request;return {status:201,data:{campaign_id:3}};},()=> 'synthetic-token');
  await api.createCampaign('Synthetic');assert.equal(call.path,'/api/superadmin/campaigns');assert.equal(call.method,'POST');assert.equal(call.body.name,'Synthetic');assert.equal(call.headers.Authorization,'synthetic-token');

@@ -2,8 +2,14 @@ export type AdminClient = {client_id:number;name:string};
 export type AdminUser = {user_id:number;email:string;role_id:number;client_id:number|null;is_blocked:boolean|null};
 export type AssignableRole = {id:number;name:'student'|'admin'|'useradmin'};
 export type AdminCampaign = {campaign_id:number;name:string;description:string|null};
+export type AdminProfile = {first_name:string;last_name:string};
 const id=(value:unknown):value is number => typeof value==='number' && Number.isSafeInteger(value) && value>0;
 const object=(value:unknown):Record<string,unknown> => {if(!value || typeof value!=='object' || Array.isArray(value))throw new Error('Invalid server response');return value as Record<string,unknown>;};
+
+export function readAdminProfile(value:unknown):AdminProfile {
+  const x=object(value);if(!(x.first_name===null||typeof x.first_name==='string')||!(x.last_name===null||typeof x.last_name==='string'))throw new Error('Invalid profile');
+  return {first_name:typeof x.first_name==='string'?x.first_name:'',last_name:typeof x.last_name==='string'?x.last_name:''};
+}
 
 export function readCampaigns(value:unknown):AdminCampaign[] {
   if(!Array.isArray(value))throw new Error('Invalid campaigns');
@@ -33,6 +39,9 @@ export function clientsInScope(clients:AdminClient[],scope:number|null):AdminCli
 }
 export function clientActionMatchesScope(clients:AdminClient[],scope:number|null,clientId:number|null):boolean {
   return clientId!==null && (scope===null||scope===clientId) && clients.some(client=>client.client_id===clientId);
+}
+export function profileActionMatchesScope(clients:AdminClient[],scope:number|null,clientId:number|null):boolean {
+  return clientId===null ? scope===null : clientActionMatchesScope(clients,scope,clientId);
 }
 export function runScopedClientAction(clients:AdminClient[],scope:number|null,clientId:number|null,action:()=>void):boolean {
   if(!clientActionMatchesScope(clients,scope,clientId))return false;

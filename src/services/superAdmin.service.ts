@@ -48,6 +48,8 @@ export function createSuperAdminService(transport: AdminTransport, getToken: () 
       return request('GET', `${users}${params.length ? `?${params.join('&')}` : ''}`, undefined, signal);
     },
     getUser: async (id: number, signal?: AbortSignal) => request('GET', `${users}/${validId(id)}`, undefined, signal),
+    getUserProfile: async (id: number, signal?: AbortSignal) => request('GET', `${users}/${validId(id)}/profile`, undefined, signal),
+    updateUserProfile: async (id: number, first_name: string, last_name: string) => request('PUT', `${users}/${validId(id)}/profile`, { first_name, last_name }),
     createUser: (user: NewUser) => request('POST', users, user),
     updateUser: async (id: number, email: string) => request('PATCH', `${users}/${validId(id)}`, { email }),
     setBlocked: async (id: number, blocked: boolean) => request('PUT', `${users}/${validId(id)}/block`, { is_blocked: blocked }),

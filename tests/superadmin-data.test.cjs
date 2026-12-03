@@ -4,6 +4,16 @@ test('campaign list validates global metadata and strips unrelated fields',()=>{
  const {readCampaigns}=m.exports;const rows=readCampaigns([{campaign_id:3,name:'Synthetic',description:null,private:'hidden'}]);
  assert.equal(rows[0].campaign_id,3);assert.equal(rows[0].private,undefined);assert.throws(()=>readCampaigns([{campaign_id:'3',name:'Bad'}]));
 });
+test('administrative profile validates names and excludes privileged fields',()=>{
+ const {readAdminProfile}=m.exports;const profile=readAdminProfile({first_name:'Synthetic',last_name:null,role_id:37});
+ assert.equal(profile.first_name,'Synthetic');assert.equal(profile.last_name,'');assert.equal(profile.role_id,undefined);
+ assert.throws(()=>readAdminProfile({first_name:123,last_name:'User'}));
+});
+test('profile scope permits users without a client only in global view',()=>{
+ const {profileActionMatchesScope}=m.exports;const clients=[{client_id:2,name:'Synthetic'}];
+ assert.equal(profileActionMatchesScope(clients,null,null),true);assert.equal(profileActionMatchesScope(clients,2,null),false);
+ assert.equal(profileActionMatchesScope(clients,2,2),true);assert.equal(profileActionMatchesScope(clients,3,2),false);
+});
 test('administrative data rejects malformed records and strips unrequested fields',()=>{
   assert.equal(readClients([{client_id:1,name:'Test',secret:'hidden'}])[0].secret,undefined);
   assert.equal(readUsers([{user_id:1,email:'a@example.test',role_id:1,client_id:2,is_blocked:false,password:'hidden'}])[0].password,undefined);

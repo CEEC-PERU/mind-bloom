@@ -3,7 +3,7 @@ import {ActivityIndicator, Alert, Button, ScrollView, Text, TextInput, View} fro
 import CustomSearcher from '../components/CustomSearcher';
 import {createSuperAdminService} from '../services/superAdmin.service';
 import {isGlobalIdentity} from './superAdminAccess';
-import {AdminClient, AdminUser, AdminCampaign, AssignableRole, readCampaigns, readClients, readRoles, readUsers, usersMatchScope, clientsInScope, clientActionMatchesScope, runScopedClientAction} from './superAdminData';
+import {AdminClient, AdminUser, AdminCampaign, AssignableRole, readAdminProfile, readCampaigns, readClients, readRoles, readUsers, usersMatchScope, clientsInScope, clientActionMatchesScope, profileActionMatchesScope, runScopedClientAction} from './superAdminData';
 import {createLatestRequestGate} from './latestRequest';
 import {requestAdminConfirmation} from './superAdminConfirmation';
 
@@ -20,10 +20,11 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
   const [campaigns,setCampaigns]=useState<AdminCampaign[]>([]),[campaignName,setCampaignName]=useState(''),[campaignError,setCampaignError]=useState(false);
   const [editingCampaign,setEditingCampaign]=useState<number|null>(null);
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[targetClient,setTargetClient]=useState<number|null>(null),[targetRole,setTargetRole]=useState<number|null>(null),[editingUser,setEditingUser]=useState<AdminUser|null>(null);
+  const [editingProfile,setEditingProfile]=useState<AdminUser|null>(null),[firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[profileLoading,setProfileLoading]=useState(false),[profileError,setProfileError]=useState(false);
   const generation=useRef(createLatestRequestGate());
   const busyRef=useRef(false);
   const onSearch=useCallback((text:string)=>setQuery(text),[]);
-  const clearForms=()=>{setEditingClient(null);setClientName('');setEditingUser(null);setEmail('');setPassword('');setTargetClient(null);setTargetRole(null);};
+  const clearForms=()=>{setEditingClient(null);setClientName('');setEditingUser(null);setEditingProfile(null);setFirstName('');setLastName('');setEmail('');setPassword('');setTargetClient(null);setTargetRole(null);};
   const refresh=()=>{generation.current.invalidate();setClients([]);setUsers([]);setRoles([]);setReady(false);setLoading(true);setVersion(value=>value+1);};
   const changeScope=(id:number|null)=>{generation.current.invalidate();clearForms();setClients([]);setUsers([]);setRoles([]);setReady(false);setLoading(true);setScope(id);};
   const changeRole=(id:number|null)=>{generation.current.invalidate();clearForms();setClients([]);setUsers([]);setRoles([]);setReady(false);setLoading(true);setFilterRole(id);};
@@ -51,6 +52,14 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
       .catch(()=>{if(!controller.signal.aborted){setCampaigns([]);setCampaignError(true);}});
     return ()=>controller.abort();
   },[service,authenticatedUserId,scope,version]);
+
+  useEffect(()=>{
+    const controller=new AbortController();setFirstName('');setLastName('');setProfileError(false);
+    if(!editingProfile || !profileActionMatchesScope(clients,scope,editingProfile.client_id)){setProfileLoading(false);return ()=>controller.abort();}
+    setProfileLoading(true);service.getUserProfile(editingProfile.user_id,controller.signal).then(value=>{const profile=readAdminProfile(value);if(!controller.signal.aborted){setFirstName(profile.first_name);setLastName(profile.last_name);setProfileLoading(false);}})
+      .catch(()=>{if(!controller.signal.aborted){setProfileError(true);setProfileLoading(false);}});
+    return ()=>controller.abort();
+  },[service,editingProfile,scope,clients]);
 
   const perform=async(action:()=>Promise<unknown>)=>{
     if(busyRef.current)return;
@@ -112,12 +121,22 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
       <Text>Usuarios</Text>
       {visibleUsers.map(user=><View key={user.user_id}>
         <Text>{user.email} — {roles.find(role=>role.id===user.role_id)?.name??'Rol no editable'} — {user.is_blocked===null?'Estado desconocido':user.is_blocked?'Bloqueado':'Activo'}</Text>
+        <Button title="Editar perfil" disabled={busy||!profileActionMatchesScope(clients,scope,user.client_id)} onPress={()=>setEditingProfile(user)}/>
         {roles.some(role=>role.id===user.role_id) && <>
           <Button title="Editar correo" disabled={busy} onPress={()=>{setEditingUser(user);setEmail(user.email);setPassword('');}}/>
           <Button title={user.is_blocked===true?'Desbloquear':'Bloquear'} disabled={busy} onPress={()=>confirmChange('Confirmar cambio de estado',`${user.is_blocked===true?'Desbloquear':'Bloquear'} a ${user.email}?`,()=>service.setBlocked(user.user_id,user.is_blocked!==true))}/>
           {roles.map(role=><Button key={role.id} title={`Asignar ${role.name}`} disabled={busy||role.id===user.role_id} onPress={()=>confirmChange('Confirmar cambio de rol',`Asignar el rol ${role.name} a ${user.email}?`,()=>service.setRole(user.user_id,role.id))}/>)}
         </>}
       </View>)}
+      {editingProfile && <View>
+        <Text>Perfil: {editingProfile.email}</Text>
+        {profileLoading && <ActivityIndicator accessibilityLabel="Cargando perfil"/>}
+        {profileError && <Text>No se pudo cargar el perfil.</Text>}
+        <TextInput accessibilityLabel="Nombres" value={firstName} onChangeText={setFirstName} placeholder="Nombres"/>
+        <TextInput accessibilityLabel="Apellidos" value={lastName} onChangeText={setLastName} placeholder="Apellidos"/>
+        <Button title="Guardar perfil" disabled={busy||profileLoading||profileError||!firstName.trim()||!lastName.trim()||!profileActionMatchesScope(clients,scope,editingProfile.client_id)} onPress={()=>{const user=editingProfile,first=firstName.trim(),last=lastName.trim();if(!first||!last||!profileActionMatchesScope(clients,scope,user.client_id))return;setEditingProfile(null);void perform(()=>service.updateUserProfile(user.user_id,first,last));}}/>
+        <Button title="Cancelar edición de perfil" disabled={busy} onPress={()=>setEditingProfile(null)}/>
+      </View>}
       <Text>{editingUser?'Editar usuario':'Crear usuario'}</Text>
       <TextInput accessibilityLabel="Correo" value={email} onChangeText={setEmail} autoCapitalize="none" placeholder="Correo"/>
       {!editingUser && <>
