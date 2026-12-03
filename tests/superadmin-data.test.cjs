@@ -1,5 +1,9 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const ts=require('typescript');const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../src/navigation/superAdminData.ts'),'utf8');const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}});const m={exports:{}};vm.runInNewContext(compiled.outputText,{module:m,exports:m.exports});const {readClients,readUsers,readRoles,usersMatchScope,clientsInScope,clientActionMatchesScope,runScopedClientAction}=m.exports;
+test('campaign list validates global metadata and strips unrelated fields',()=>{
+ const {readCampaigns}=m.exports;const rows=readCampaigns([{campaign_id:3,name:'Synthetic',description:null,private:'hidden'}]);
+ assert.equal(rows[0].campaign_id,3);assert.equal(rows[0].private,undefined);assert.throws(()=>readCampaigns([{campaign_id:'3',name:'Bad'}]));
+});
 test('administrative data rejects malformed records and strips unrequested fields',()=>{
   assert.equal(readClients([{client_id:1,name:'Test',secret:'hidden'}])[0].secret,undefined);
   assert.equal(readUsers([{user_id:1,email:'a@example.test',role_id:1,client_id:2,is_blocked:false,password:'hidden'}])[0].password,undefined);

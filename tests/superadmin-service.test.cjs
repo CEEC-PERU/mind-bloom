@@ -2,6 +2,10 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const source=fs.readFileSync(path.join(__dirname,'../src/services/superAdmin.service.ts'),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}});const m={exports:{}};vm.runInNewContext(compiled.outputText,{module:m,exports:m.exports,encodeURIComponent});
 const {createSuperAdminService}=m.exports;
+test('campaign creation is sent through the authenticated transport',async()=>{
+ let call;const api=createSuperAdminService(async request=>{call=request;return {status:201,data:{campaign_id:3}};},()=> 'synthetic-token');
+ await api.createCampaign('Synthetic');assert.equal(call.path,'/api/superadmin/campaigns');assert.equal(call.method,'POST');assert.equal(call.body.name,'Synthetic');assert.equal(call.headers.Authorization,'synthetic-token');
+});
 test('injected transport receives authenticated tenant-scoped request and cancellation',async()=>{
   const calls=[],signal={aborted:false};const api=createSuperAdminService(async request=>{calls.push(request);return {status:200,data:[]};},()=> 'synthetic-token');
   await api.listUsers({clientId:8,roleId:3},signal);

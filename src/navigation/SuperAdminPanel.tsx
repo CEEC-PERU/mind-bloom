@@ -3,20 +3,21 @@ import {ActivityIndicator, Alert, Button, ScrollView, Text, TextInput, View} fro
 import CustomSearcher from '../components/CustomSearcher';
 import {createSuperAdminService} from '../services/superAdmin.service';
 import {isGlobalIdentity} from './superAdminAccess';
-import {AdminClient, AdminUser, AssignableRole, readClients, readRoles, readUsers, usersMatchScope, clientsInScope, clientActionMatchesScope, runScopedClientAction} from './superAdminData';
+import {AdminClient, AdminUser, AdminCampaign, AssignableRole, readCampaigns, readClients, readRoles, readUsers, usersMatchScope, clientsInScope, clientActionMatchesScope, runScopedClientAction} from './superAdminData';
 import {createLatestRequestGate} from './latestRequest';
 import {requestAdminConfirmation} from './superAdminConfirmation';
 
 // Deliberately unmounted: caller supplies an authorized transport and current
 // authenticated identity; backend authorization is still mandatory per request.
 type Props={service:ReturnType<typeof createSuperAdminService>;authenticatedUserId:number};
-const pending=['Campañas','Cursos','Módulos','Evaluaciones','PreQuiz y Quiz','Flashcards','Diccionario','Rankings','Reportes','Sesiones','Requerimientos','Auditoría'];
+const pending=['Cursos','Módulos','Evaluaciones','PreQuiz y Quiz','Flashcards','Diccionario','Rankings','Reportes','Sesiones','Requerimientos','Auditoría'];
 
 export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
   const [clients,setClients]=useState<AdminClient[]>([]),[users,setUsers]=useState<AdminUser[]>([]),[roles,setRoles]=useState<AssignableRole[]>([]);
   const [scope,setScope]=useState<number|null>(null),[filterRole,setFilterRole]=useState<number|null>(null),[version,setVersion]=useState(0);
   const [query,setQuery]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);
   const [clientName,setClientName]=useState(''),[editingClient,setEditingClient]=useState<number|null>(null);
+  const [campaigns,setCampaigns]=useState<AdminCampaign[]>([]),[campaignName,setCampaignName]=useState(''),[campaignError,setCampaignError]=useState(false);
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[targetClient,setTargetClient]=useState<number|null>(null),[targetRole,setTargetRole]=useState<number|null>(null),[editingUser,setEditingUser]=useState<AdminUser|null>(null);
   const generation=useRef(createLatestRequestGate());
   const busyRef=useRef(false);
@@ -41,6 +42,14 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
     })().catch(()=>{if(!controller.signal.aborted && isCurrent()){clearForms();setClients([]);setUsers([]);setRoles([]);setReady(false);setMessage('No se pudo verificar el acceso o cargar la información.');setLoading(false);}});
     return ()=>{controller.abort();generation.current.invalidate();};
   },[service,authenticatedUserId,scope,filterRole,version]);
+
+  useEffect(()=>{
+    const controller=new AbortController();setCampaigns([]);setCampaignName('');setCampaignError(false);
+    if(scope!==null)return ()=>controller.abort();
+    (async()=>{const identity=await service.getIdentity(controller.signal);if(!isGlobalIdentity(identity,authenticatedUserId))throw Error('Unauthorized');const list=readCampaigns(await service.listCampaigns(controller.signal));if(!controller.signal.aborted)setCampaigns(list);})()
+      .catch(()=>{if(!controller.signal.aborted){setCampaigns([]);setCampaignError(true);}});
+    return ()=>controller.abort();
+  },[service,authenticatedUserId,scope,version]);
 
   const perform=async(action:()=>Promise<unknown>)=>{
     if(busyRef.current)return;
@@ -83,6 +92,14 @@ export default function SuperAdminPanel({service,authenticatedUserId}:Props) {
       <Text>Usuarios en el filtro: {users.length}</Text>
       {roles.map(role=><Text key={role.id}>{role.name}: {users.filter(user=>user.role_id===role.id).length}</Text>)}
       <Text>Bloqueados: {users.filter(user=>user.is_blocked===true).length}</Text>
+      {scope===null && <View>
+        <Text>Campañas globales — consulta y creación</Text>
+        {campaignError && <Text>No se pudieron cargar las campañas.</Text>}
+        {campaigns.map(campaign=><Text key={campaign.campaign_id}>{campaign.name}</Text>)}
+        <TextInput accessibilityLabel="Nombre de campaña" value={campaignName} onChangeText={setCampaignName} placeholder="Nombre de campaña"/>
+        <Button title="Crear campaña global" disabled={busy||!campaignName.trim()||campaignError} onPress={()=>{const name=campaignName.trim();if(scope!==null||!name)return;setCampaignName('');void perform(()=>service.createCampaign(name));}}/>
+        <Text>Edición y eliminación de campañas: pendientes de validación.</Text>
+      </View>}
       <CustomSearcher onSearch={onSearch}/>
       <Text>Clientes</Text>
       {visibleClients.map(client=><Button key={client.client_id} title={`Editar ${client.name}`} disabled={busy} onPress={()=>{setEditingClient(client.client_id);setClientName(client.name);}}/>)}

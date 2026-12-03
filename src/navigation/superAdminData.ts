@@ -1,8 +1,14 @@
 export type AdminClient = {client_id:number;name:string};
 export type AdminUser = {user_id:number;email:string;role_id:number;client_id:number|null;is_blocked:boolean|null};
 export type AssignableRole = {id:number;name:'student'|'admin'|'useradmin'};
+export type AdminCampaign = {campaign_id:number;name:string;description:string|null};
 const id=(value:unknown):value is number => typeof value==='number' && Number.isSafeInteger(value) && value>0;
 const object=(value:unknown):Record<string,unknown> => {if(!value || typeof value!=='object' || Array.isArray(value))throw new Error('Invalid server response');return value as Record<string,unknown>;};
+
+export function readCampaigns(value:unknown):AdminCampaign[] {
+  if(!Array.isArray(value))throw new Error('Invalid campaigns');
+  return value.map(item=>{const x=object(item);if(!id(x.campaign_id)||typeof x.name!=='string'||!(x.description===undefined||x.description===null||typeof x.description==='string'))throw new Error('Invalid campaign');return {campaign_id:x.campaign_id,name:x.name,description:typeof x.description==='string'?x.description:null};});
+}
 
 export function readClients(value:unknown):AdminClient[] {
   if(!Array.isArray(value))throw new Error('Invalid clients');
